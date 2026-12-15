@@ -6,6 +6,29 @@ Independent Python research project investigating the launch of an unsecured con
 
 **No dashboard, paid API, confidential data or live bank data.** All inputs are illustrative EUR assumptions; this is not a representation of any particular lender or a real launch recommendation.
 
+## Understand the results — no credit risk background needed
+
+Imagine a bank is deciding how to launch a new personal loan. It must decide how many customers to lend to, what interest rate to charge and how much money it could afford to lose. This study tests four approaches under 10,000 possible sets of economic conditions.
+
+| Term | What it means in everyday language |
+|---|---|
+| Simulation path | One possible version of the future. For example, a period of strong demand and low defaults, or a difficult economy with more defaults and expensive funding. Each path covers the full 47-month study. |
+| Loss-making scenario (sometimes called a path loss) | The lending product's overall discounted contribution is below zero after interest income, credit losses and the modelled costs. This is different from customers failing to repay. |
+| Chance of making a loss | Percentage of the 10,000 simulated futures in which the product loses money overall. 8.8% means 880 out of 10,000 scenarios, not 8.8% of customers. |
+| Money lent (originations) | Total amount originally advanced to customers in the first 12 months. It is not the loan balance still outstanding at the end. |
+| Credit loss | Money the bank does not recover when a borrower defaults. For example, if €5,000 is outstanding and €2,000 is recovered, the credit loss is €3,000. |
+| Lifetime credit-loss rate | Credit losses over the life of the loans divided by the original amount lent. 2.33% means an average of €2.33 lost per €100 advanced across scenarios. It does not mean 2.33% of customers default. |
+| Discounted contribution | Money left after modelled costs and credit losses, expressed in today's money. A euro received years later is worth less in the model than a euro received today. This is a simplified product earnings measure, not complete bank profit. |
+| 5th percentile | A result near the bottom of the simulated outcomes. About 500 out of 10,000 scenarios are at or below this level. It is not the worst possible outcome. |
+| Exceeds either risk limit (previously path breach) | A scenario in which lifetime credit losses exceed 3.5% of money lent, total new lending exceeds €65m, or both. This may happen even when the product makes money. Count each scenario only once. |
+| Meets both launch rules | No more than 15% of scenarios lose money overall, and no more than 20% exceed either risk limit. Both conditions must be satisfied. These are illustrative limits chosen for the study, not bank or regulatory requirements. |
+
+### A simple example: higher-price balanced strategy
+
+The model estimates average new lending of €77.13m and an average discounted contribution of €2.47m. In 880 of the 10,000 simulated futures (8.8%), the product loses money overall. In 8,223 futures (82.23%), at least one of the assumed lending-volume or credit-loss limits is exceeded. These groups can overlap.
+
+Why does this strategy not pass? Its chance of losing money is below the illustrative 15% maximum, but its chance of exceeding either risk limit is above the 20% maximum. Making money on average does not automatically make a launch acceptable.
+
 ## Research results
 
 [Read the complete report with charts, interpretations and stress tests](outputs/RESULTS.md) · [Jupyter notebook](Consumer_Lending_Strategy.ipynb)
@@ -16,14 +39,14 @@ The main run uses **10,000 shared economic scenarios per strategy**, four polici
 
 ## Executive findings (seed 42)
 
-| Strategy | Mean lending | Mean lifetime loss ratio | Mean discounted contribution | Probability of negative contribution | Probability of a loss/volume breach |
+| Strategy | Average amount lent | Credit-loss rate | Average contribution (today's €) | Chance of making a loss | Chance of exceeding either risk limit |
 |---|---:|---:|---:|---:|---:|
 | Cautious pilot | €63.88m | 1.98% | €0.96m | 24.63% | 50.74% |
 | Balanced launch | €80.76m | 2.32% | €1.60m | 19.27% | 86.82% |
 | Growth launch | €96.75m | 2.69% | €2.21m | 17.22% | 98.14% |
 | Repriced balanced | €77.13m | 2.33% | €2.47m | 8.80% | 82.23% |
 
-**No tested strategy meets both illustrative probability gates.** Repricing improves average contribution and reduces the frequency of negative contribution, but the simulated volume cap remains a significant constraint. Lowering applicant volume alone does not resolve both constraints at the tested levels, partly because the fixed launch cost is spread over fewer loans. The appropriate next research step is to redesign the controlled launch, validate pricing and demand assumptions, and revisit operational capacity — not to change the risk limits just to obtain a passing strategy.
+**None of the four strategies meets both launch rules.** Charging a higher interest rate improves average contribution and reduces the chance of losing money, but the €65m lending limit is still frequently exceeded. Starting with fewer applicants helps control growth, but the €900,000 fixed launch cost is then spread across fewer loans. A smaller or differently designed launch needs further testing before any real decision.
 
 ## 1. Product and customer assumptions
 
@@ -41,9 +64,9 @@ The main run uses **10,000 shared economic scenarios per strategy**, four polici
 | Discount rate | 8% annual effective, illustrative |
 | Prepayment | 8% annual conditional probability, scenario dependent |
 
-The 12-month ramp factors are 55%, 65%, 75%, 85%, 95%, 100%, 100%, 105%, 110%, 110%, 115%, 115%. Their sum is 11.30, so reference applications are 28,250 before demand shocks. The assumed demand multiplier has mean one in the theoretical normal distribution.
+The 12-month ramp factors are 55%, 65%, 75%, 85%, 95%, 100%, 100%, 105%, 110%, 110%, 115%, 115%. Their sum is 11.30, so baseline applications total 28,250 before economic and demand adjustments. The assumed demand multiplier has mean one in the theoretical normal distribution.
 
-### Customer segmentation
+### Three types of borrowers (assumed risk groups)
 
 | Segment | Application mix | Affordability pass share | Loan amount | Annual PD | LGD | Reference rate | Reference take-up |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -53,7 +76,7 @@ The 12-month ramp factors are 55%, 65%, 75%, 85%, 95%, 100%, 100%, 105%, 110%, 1
 
 These rates are nominal annual contractual interest rates, not regulatory APR quotes. Affordability is represented as an assumed segment-level pass share that falls in credit stress. It is not an individual income/expenditure assessment or an actual lending decision model. The same affordability screen is applied to all strategies; the simplified repricing sensitivity does not re-underwrite payment affordability. A real pricing change requires affordability revalidation and customer-outcomes testing.
 
-### Policies tested
+### Four lending approaches tested
 
 | Policy | Approve lower risk | Approve medium risk | Approve higher risk | Pricing |
 |---|---:|---:|---:|---|
@@ -64,7 +87,7 @@ These rates are nominal annual contractual interest rates, not regulatory APR qu
 
 Approval percentages are conditional on passing the affordability screen, not percentages of all applicants. Take-up falls by an assumed three percentage points per one percentage point increase in the annual rate; this is a sensitivity assumption, not an estimated elasticity.
 
-## 2. Simulation methodology
+## 2. How the simulation works (technical detail)
 
 ### Customer funnel
 
@@ -72,21 +95,21 @@ Applications → affordability-screen pass → policy approval → customer take
 
 For each of 12 origination months and three risk segments, the expected number of disbursed loans equals applications × assumed affordability pass share × conditional approval share × take-up. Multiplying by the segment loan size gives original principal. Expected counts can be fractional; the study simulates macro/commercial scenarios, not a finite list of individual borrowers.
 
-### Common economic shocks
+### How different economic futures are generated
 
 The model draws four correlated standard normal factors for credit adversity, weak demand, funding pressure and recovery deterioration. Their correlation matrix is specified in simulation.py; correlations are assumptions, not estimated from market data. The same scenario vectors are used for every strategy, making differences paired rather than comparisons of unrelated random samples. Credit adversity raises PD multiplicatively, reduces affordability pass shares and reduces prepayment; weak demand lowers application volumes and take-up; funding pressure increases funding cost; recovery deterioration raises LGD. Values are bounded to valid ranges. Each scenario's shocks are static over its lifetime. Separate deterministic reference, downside and severe scenarios illustrate imposed economic stresses, not assigned probabilities.
 
-### Amortisation and credit loss
+### Loan repayments and credit losses
 
 Each loan uses the fixed-payment annuity formula: payment = principal × monthly_rate / (1 − (1 + monthly_rate)^(-36)). Annual PD becomes monthly conditional default probability 1 − (1 − PD)^(1/12); prepayment is transformed similarly. In each month, expected defaults occur first, followed by prepayments of survivors, followed by scheduled instalments for remaining borrowers. EAD (exposure at default) is the contractual opening balance for defaulted loans. The modelled loss is defaulted cohort count × opening balance × LGD; remaining default EAD is recovered immediately. Funding cost is charged on the opening balance for the whole month. This intentionally simplified approach does not model arrears, cures, delayed recoveries or IFRS 9 staging.
 
-### Commercial contribution
+### How product contribution is calculated
 
 Interest received − funding charge − credit losses − servicing − acquisition − launch expense
 
 Discount the monthly contribution at 8% annual effective, with the fixed launch expense at time zero. This measure is a discounted risk-adjusted product contribution, **not** equity NPV, regulatory/accounting earnings, capital-adjusted return or a complete liquidity/cash-flow model. The model separately reconciles original principal to scheduled repayments, prepayments and default EAD, and reconciles nominal contribution to each component. It does not double-count the principal loss.
 
-## 3. What the results mean
+## 3. Further financial definitions
 
 - **Lifetime credit-loss ratio:** modelled lifetime principal losses divided by original lending. A mean ratio of 2.33% means an average of €2.33 loss per €100 advanced across paths (mean of individual path ratios, not pooled loss/volume).
 - **Mean discounted contribution:** average discounted product economics across scenarios, not a guaranteed profit.
