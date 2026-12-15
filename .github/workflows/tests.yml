@@ -1,0 +1,44 @@
+name: Validate and publish lending research
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - run: python run_simulation.py --paths 1000 --seed 42
+  research:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python run_simulation.py --paths 10000 --seed 42
+      - run: jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=180 Consumer_Lending_Strategy.ipynb
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: consumer-lending-research
+          path: |
+            outputs/
+            Consumer_Lending_Strategy.ipynb
+      - name: Publish reproduced results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add outputs/ Consumer_Lending_Strategy.ipynb
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "research: publish executed 10000-scenario study"
+          git pull --rebase origin main
+          git push origin HEAD:main
